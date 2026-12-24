@@ -1,0 +1,17 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src 'self';frame-src blob:;img-src data: blob:;base-uri 'none';form-action 'none'"><title>Материалы встречи</title>
+<style>*{box-sizing:border-box}body{display:grid;place-items:center;min-height:100dvh;background:#11352d;font:17px/1.5 system-ui;color:#122f27;margin:0}form{background:#fffcf2;border-radius:22px;padding:32px;width:min(440px,92vw)}b{color:#387451;font-size:13px;letter-spacing:1px}h1{font-size:30px;margin:12px 0 24px}input,button{display:block;width:100%;margin:12px 0 20px;font:inherit;border:1px solid #90ab9e;border-radius:10px;padding:12px}button{background:#ffc05a;color:#17302a;border:0;cursor:pointer;font-weight:bold}output{font-size:14px}iframe{position:fixed;inset:0;width:100%;height:100%;border:none;background:#f6f5ee}</style>
+<form><b>ЗАКРЫТЫЙ ПРОСМОТР</b><h1>Материалы встречи</h1><label>Пароль<input required type="password" maxlength="160" autocomplete="current-password"></label><button>Открыть презентацию →</button><output aria-live="polite">Пароль проверяется на вашем устройстве.</output></form>
+<script>
+const form=document.querySelector('form'),btn=form.querySelector('button'),msg=form.querySelector('output'),input=form.querySelector('input');
+form.onsubmit=async ev=>{ev.preventDefault();if(btn.disabled)return;btn.disabled=true;msg.textContent='Загружаем материалы…';
+try{
+ const res=await fetch('data.bin',{cache:'no-store'});if(!res.ok)throw Error('load');
+ const buf=new Uint8Array(await res.arrayBuffer()),cipher=crypto.subtle;
+ const raw=await cipher.importKey('raw',new TextEncoder().encode(input.value.trim()),'PBKDF2',false,['deriveKey']);
+ const key=await cipher.deriveKey({name:'PBKDF2',salt:buf.slice(0,16),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+ const doc=await cipher.decrypt({name:'AES-GCM',iv:buf.slice(16,28)},key,buf.subarray(28));
+ const url=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));
+ input.value='';const f=document.createElement('iframe');f.title='Презентация';f.setAttribute('sandbox','allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox');f.src=url;form.replaceWith(f)
+}catch(e){msg.textContent=e.name==='OperationError'?'Пароль не подошёл. Проверьте раскладку и попробуйте ещё раз.':'Не удалось открыть файл. Обновите страницу и повторите попытку.';btn.disabled=false}
+}
+</script></html>
