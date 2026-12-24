@@ -10,7 +10,7 @@ try{
  const raw=await cipher.importKey('raw',new TextEncoder().encode(input.value.trim()),'PBKDF2',false,['deriveKey']);
  const key=await cipher.deriveKey({name:'PBKDF2',salt:buf.slice(0,16),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
  const doc=await cipher.decrypt({name:'AES-GCM',iv:buf.slice(16,28)},key,buf.subarray(28));
- const url=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));
+ const decoded=await new Response(new Blob([doc]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();const url=URL.createObjectURL(new Blob([decoded],{type:'text/html;charset=utf-8'}));
  input.value='';const f=document.createElement('iframe');f.title='Презентация';f.setAttribute('sandbox','allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox');f.src=url;form.replaceWith(f)
 }catch(e){msg.textContent=e.name==='OperationError'?'Пароль не подошёл. Проверьте раскладку и попробуйте ещё раз.':'Не удалось открыть файл. Обновите страницу и повторите попытку.';btn.disabled=false}
 }
